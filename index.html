@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍁 Canada Road Trip 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #d4281a;
+    --maple: #c41e3a;
+    --gold: #f5a623;
+    --forest: #2d6a4f;
+    --sky: #1a6fa3;
+    --cream: #faf8f3;
+    --dark: #1a1a2e;
+    --card-bg: rgba(255,255,255,0.95);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--dark);
+    color: #333;
+    overflow-x: hidden;
+  }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #0a0a1a 0%, #1a2a4a 40%, #0d3b2e 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    text-align: center; padding: 2rem;
+  }
+
+  .stars { position: absolute; inset: 0; pointer-events: none; }
+  .star {
+    position: absolute; background: white; border-radius: 50%;
+    animation: twinkle 3s infinite ease-in-out alternate;
+  }
+
+  @keyframes twinkle {
+    from { opacity: 0.2; transform: scale(0.8); }
+    to   { opacity: 1;   transform: scale(1.2); }
+  }
+
+  .maple-leaf-bg {
+    position: absolute; font-size: 20rem; opacity: 0.04;
+    animation: float 8s ease-in-out infinite;
+    user-select: none;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(-5deg); }
+    50%      { transform: translateY(-20px) rotate(5deg); }
+  }
+
+  #hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 8vw, 6rem);
+    font-weight: 900;
+    color: white;
+    line-height: 1.1;
+    position: relative; z-index: 1;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.5);
+    animation: heroIn 1.2s cubic-bezier(.16,1,.3,1) both;
+  }
+
+  #hero h1 span { color: var(--gold); }
+
+  #hero p {
+    color: rgba(255,255,255,0.75);
+    font-size: 1.25rem;
+    margin-top: 1rem;
+    position: relative; z-index: 1;
+    animation: heroIn 1.2s 0.2s cubic-bezier(.16,1,.3,1) both;
+  }
+
+  .hero-stats {
+    display: flex; gap: 2rem; margin-top: 2.5rem;
+    flex-wrap: wrap; justify-content: center;
+    position: relative; z-index: 1;
+    animation: heroIn 1.2s 0.4s cubic-bezier(.16,1,.3,1) both;
+  }
+
+  .stat {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    border-radius: 16px; padding: 1rem 1.5rem;
+    text-align: center;
+  }
+
+  .stat-num { font-size: 2rem; font-weight: 700; color: var(--gold); }
+  .stat-label { font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-top: 0.2rem; text-transform: uppercase; letter-spacing: .1em; }
+
+  @keyframes heroIn {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .scroll-hint {
+    position: absolute; bottom: 2rem;
+    color: rgba(255,255,255,0.4); font-size: 0.85rem;
+    animation: bounce 2s infinite;
+    z-index: 1;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(8px); }
+  }
+
+  /* ── SECTION WRAPPER ── */
+  section { padding: 5rem 1.5rem; }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: white;
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .section-title span { color: var(--gold); }
+
+  /* ── MAP ── */
+  #map-section { background: #0f1923; }
+
+  #map {
+    height: 600px;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.6);
+    max-width: 1200px;
+    margin: 0 auto;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+
+  .map-legend {
+    max-width: 1200px;
+    margin: 1.5rem auto 0;
+    display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center;
+  }
+
+  .legend-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    color: rgba(255,255,255,0.7); font-size: 0.85rem;
+  }
+
+  .legend-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── POPUP IMAGE ── */
+  .popup-img-wrap {
+    width: 100%; height: 130px; overflow: hidden;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #1a2a4a 0%, #0d3b2e 100%);
+    position: relative;
+  }
+  .popup-img-wrap img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block;
+    transition: transform .4s ease;
+  }
+  .popup-img-wrap:hover img { transform: scale(1.05); }
+  .popup-img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
+  }
+
+  .popup-inner { padding: 0.85rem 1rem; min-width: 220px; }
+  .popup-date  { font-size: 0.7rem; font-weight: 600; color: var(--maple); text-transform: uppercase; letter-spacing: .08em; }
+  .popup-name  { font-size: 1rem; font-weight: 700; margin: 0.2rem 0; }
+  .popup-note  { font-size: 0.8rem; color: #666; }
+
+  /* ── TIMELINE ── */
+  #timeline-section { background: var(--cream); }
+
+  #timeline-section .section-title { color: var(--dark); }
+
+  .timeline {
+    max-width: 960px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(to bottom, var(--maple), var(--gold), var(--forest));
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 680px) {
+    .timeline::before { left: 20px; }
+  }
+
+  .tl-item {
+    display: flex;
+    margin-bottom: 3rem;
+    position: relative;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+
+  .tl-item.visible { opacity: 1; transform: translateY(0); }
+
+  .tl-item:nth-child(odd)  { flex-direction: row-reverse; }
+
+  .tl-dot {
+    position: absolute;
+    left: 50%; top: 1.5rem;
+    transform: translate(-50%, -50%);
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--maple);
+    border: 3px solid white;
+    box-shadow: 0 0 0 4px rgba(196,30,58,0.25);
+    z-index: 2;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 680px) {
+    .tl-item, .tl-item:nth-child(odd) { flex-direction: row; }
+    .tl-dot { left: 20px; }
+  }
+
+  .tl-card {
+    width: calc(50% - 2.5rem);
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    border-left: 4px solid var(--maple);
+    transition: transform .25s, box-shadow .25s;
+    cursor: pointer;
+  }
+
+  .tl-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.15);
+  }
+
+  .tl-item:nth-child(odd) .tl-card { border-left: none; border-right: 4px solid var(--gold); }
+
+  @media (max-width: 680px) {
+    .tl-card { width: calc(100% - 3.5rem); margin-left: 3.5rem; }
+    .tl-item:nth-child(odd) .tl-card { border-right: none; border-left: 4px solid var(--maple); }
+  }
+
+  /* ── TIMELINE CARD IMAGE ── */
+  .tl-img {
+    width: 100%; height: 150px; overflow: hidden;
+    position: relative;
+    background: linear-gradient(135deg, #1a2a4a, #0d3b2e);
+  }
+
+  .tl-img img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block;
+    transition: transform .5s ease;
+  }
+
+  .tl-card:hover .tl-img img { transform: scale(1.07); }
+
+  .tl-img-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.45) 100%);
+  }
+
+  .tl-img-emoji {
+    position: absolute; bottom: 0.5rem; right: 0.75rem;
+    font-size: 1.6rem; line-height: 1;
+  }
+
+  .tl-img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem;
+  }
+
+  /* ── TIMELINE CARD BODY ── */
+  .tl-body { padding: 1.1rem 1.4rem 1.2rem; }
+
+  .tl-date {
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--maple); margin-bottom: 0.3rem;
+  }
+
+  .tl-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem; font-weight: 700; color: var(--dark);
+    margin-bottom: 0.4rem;
+  }
+
+  .tl-subtitle {
+    font-size: 0.83rem; color: #666; line-height: 1.5;
+  }
+
+  .tl-tags {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem;
+  }
+
+  .tag {
+    font-size: 0.72rem; padding: 0.2rem 0.6rem;
+    border-radius: 20px; font-weight: 500;
+  }
+
+  .tag-camp  { background: #e8f5e9; color: #2d6a4f; }
+  .tag-drive { background: #fff3e0; color: #e65100; }
+  .tag-wm    { background: #fce4ec; color: #880e4f; }
+  .tag-act   { background: #e3f2fd; color: #0277bd; }
+  .tag-service { background: #f3e5f5; color: #6a1b9a; }
+  .tag-fly   { background: #e8eaf6; color: #283593; }
+  .tag-ferry { background: #e0f7fa; color: #00697a; }
+
+  /* ── WM MATCHES ── */
+  #wm-section { background: #0f1923; }
+
+  .wm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .wm-card {
+    background: linear-gradient(135deg, #1a0a2e 0%, #2a1a4e 100%);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 20px;
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform .3s, box-shadow .3s;
+  }
+
+  .wm-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 60px rgba(212,40,26,0.3);
+  }
+
+  .wm-card::before {
+    content: '⚽';
+    position: absolute; top: -10px; right: -10px;
+    font-size: 5rem; opacity: 0.05;
+  }
+
+  .wm-round {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--gold); font-weight: 600; margin-bottom: 0.5rem;
+  }
+
+  .wm-match {
+    font-size: 1.3rem; font-weight: 700; color: white;
+    margin-bottom: 0.5rem;
+  }
+
+  .wm-time {
+    font-size: 0.9rem; color: rgba(255,255,255,0.6);
+  }
+
+  .wm-location {
+    font-size: 0.8rem; color: rgba(255,255,255,0.4);
+    margin-top: 0.5rem;
+    display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+  }
+
+  /* ── CALLOUT ── */
+  .rv-info {
+    max-width: 800px;
+    margin: 0 auto 3rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 1.5rem 2rem;
+    display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center;
+    text-align: center;
+  }
+
+  .rv-stat { color: white; }
+  .rv-val { font-size: 1.6rem; font-weight: 700; color: var(--gold); }
+  .rv-lbl { font-size: 0.8rem; color: rgba(255,255,255,0.5); margin-top: 0.2rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: #060810;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: rgba(255,255,255,0.3);
+    font-size: 0.85rem;
+  }
+
+  footer span { color: var(--maple); }
+
+  /* Leaflet custom styles */
+  .custom-popup .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .custom-popup .leaflet-popup-content {
+    margin: 0;
+    width: 230px !important;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="stars" id="stars"></div>
+  <div class="maple-leaf-bg">🍁</div>
+
+  <h1>🍁 Canada<br><span>Road Trip</span></h1>
+  <p>25. Juni – 21. Juli 2026 &nbsp;·&nbsp; Wohnmobil-Abenteuer durch British Columbia & Alberta</p>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">26</div>
+      <div class="stat-label">Tage</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">~3.400</div>
+      <div class="stat-label">Kilometer</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">12</div>
+      <div class="stat-label">Stopps</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">3</div>
+      <div class="stat-label">WM-Spiele</div>
+    </div>
+  </div>
+
+  <div class="scroll-hint">▼ Scroll für Details</div>
+</section>
+
+<!-- MAP -->
+<section id="map-section">
+  <h2 class="section-title">Die <span>Route</span></h2>
+  <div id="map"></div>
+  <div class="map-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#d4281a"></div> Stopp</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div> Flug/Fähre</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1a6fa3; width:30px; height:3px; border-radius:2px"></div> Fahrroute</div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline-section">
+  <h2 class="section-title" style="color:var(--dark)">Reise<span style="color:var(--maple)">plan</span></h2>
+  <div class="timeline" id="timeline"></div>
+</section>
+
+<!-- WM SECTION -->
+<section id="wm-section">
+  <h2 class="section-title">⚽ WM <span>2026</span> Spiele</h2>
+  <div class="rv-info">
+    <div class="rv-stat"><div class="rv-val">🚐 25 ft</div><div class="rv-lbl">Fahrzeuglänge (7,70 m)</div></div>
+    <div class="rv-stat"><div class="rv-val">3,40 m</div><div class="rv-lbl">Fahrzeughöhe</div></div>
+    <div class="rv-stat"><div class="rv-val">8× Service</div><div class="rv-lbl">Campingplätze mit Strom</div></div>
+  </div>
+  <div class="wm-grid">
+    <div class="wm-card">
+      <div class="wm-round">Gruppenphase</div>
+      <div class="wm-match">🇩🇪 Deutschland vs Ecuador 🇪🇨</div>
+      <div class="wm-time">25. Juni · 13:00 Uhr</div>
+      <div class="wm-location">📍 Vancouver – Fan Fest</div>
+    </div>
+    <div class="wm-card">
+      <div class="wm-round">Sechzehntelfinale</div>
+      <div class="wm-match">🏆 Sechzehntelfinale</div>
+      <div class="wm-time">29. Juni · 11:00–17:00 Uhr</div>
+      <div class="wm-location">📍 Clearwater</div>
+    </div>
+    <div class="wm-card">
+      <div class="wm-round">Achtelfinale</div>
+      <div class="wm-match">🏆 Achtelfinale</div>
+      <div class="wm-time">4.–5. Juli</div>
+      <div class="wm-location">📍 Lake Louise</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>🍁 Canada Road Trip 2026 &nbsp;·&nbsp; Made with <span>♥</span></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ── STARS ──
+(function() {
+  const c = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 3 + 1;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      animation-delay:${Math.random()*3}s;
+      animation-duration:${2+Math.random()*3}s;
+    `;
+    c.appendChild(s);
+  }
+})();
+
+// ── TRIP DATA ──
+// Images: Unsplash photo IDs (format: https://images.unsplash.com/{id}?...)
+const stops = [
+  {
+    id: 1,
+    date: "25.–26. Juni",
+    name: "Hamburg → Vancouver",
+    type: "fly",
+    lat: 49.2827, lng: -123.1207,
+    note: "LH 033 HH→FRA 07:00, LH6526 FRA→YVR 10:15",
+    tags: ["fly"],
+    color: "#5c6bc0",
+    emoji: "✈️",
+    image: "https://images.unsplash.com/photo-1559511260-66a654ae982a?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Ankunft Vancouver", "Fan Fest Vancouver", "🍁 WM: Deutschland – Ecuador 13 Uhr"],
+  },
+  {
+    id: 2,
+    date: "26. Juni",
+    name: "Fahrzeugübernahme",
+    type: "drive",
+    lat: 49.25, lng: -123.0,
+    note: "RV-Übernahme am Nachmittag",
+    tags: ["drive"],
+    color: "#e65100",
+    emoji: "🚐",
+    image: "https://images.unsplash.com/photo-1527786356703-4b100091cd2c?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Wohnmobil abholen", "Erste Fahrt Richtung Kamloops"],
+  },
+  {
+    id: 3,
+    date: "26.–29. Juni",
+    name: "Kamloops / Paul Lake",
+    type: "camp",
+    lat: 50.8145, lng: -120.3630,
+    note: "Paul Lake Provincial Park · kein Service",
+    tags: ["camp"],
+    color: "#2d6a4f",
+    emoji: "🏕️",
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Paul Lake erkunden", "Schwimmen", "Wandern"],
+  },
+  {
+    id: 4,
+    date: "29. Jun – 1. Jul",
+    name: "Clearwater",
+    type: "camp",
+    lat: 51.6468, lng: -120.0378,
+    note: "Spahats Creek Resort · Service",
+    tags: ["camp", "act", "wm"],
+    color: "#1a6fa3",
+    emoji: "🌊",
+    image: "https://images.unsplash.com/photo-1534949571-b08e12297c74?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Wildwasser-Rafting", "Wasserfälle wandern", "⚽ WM Sechzehntelfinale"],
+  },
+  {
+    id: 5,
+    date: "1.–2. Juli",
+    name: "Jasper",
+    type: "camp",
+    lat: 52.8737, lng: -118.0814,
+    note: "Whistler Campground · kein Service",
+    tags: ["camp", "act"],
+    color: "#2d6a4f",
+    emoji: "🌄",
+    image: "https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Nationalpark erkunden", "Wandern", "Planetarium & Teleskop-Tour"],
+  },
+  {
+    id: 6,
+    date: "2.–4. Juli",
+    name: "Banff",
+    type: "camp",
+    lat: 51.1784, lng: -115.5708,
+    note: "Tunnel Mountain Village 2 · Service",
+    tags: ["camp", "act"],
+    color: "#2d6a4f",
+    emoji: "⛰️",
+    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Columbia Icefield Sky Walk", "Sterne beobachten Tour", "Wandern", "Shopping & Essen", "Lake Minnewanka"],
+  },
+  {
+    id: 7,
+    date: "4.–5. Juli",
+    name: "Lake Louise",
+    type: "camp",
+    lat: 51.4254, lng: -116.1773,
+    note: "Lake Louise Campground · Service",
+    tags: ["camp", "act", "wm"],
+    color: "#1a6fa3",
+    emoji: "💎",
+    image: "https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Schwimmen", "Wandern", "⚽ WM Achtelfinale"],
+  },
+  {
+    id: 8,
+    date: "5.–8. Juli",
+    name: "Okanagan Lake",
+    type: "camp",
+    lat: 50.2846, lng: -119.3009,
+    note: "Ellison Park · kein Service",
+    tags: ["camp", "act"],
+    color: "#2d6a4f",
+    emoji: "🍷",
+    image: "https://images.unsplash.com/photo-1474722883778-792e7990302f?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Weingüter besuchen", "E-Bike-Tour"],
+  },
+  {
+    id: 9,
+    date: "8.–10. Juli",
+    name: "Whistler",
+    type: "camp",
+    lat: 50.1163, lng: -122.9574,
+    note: "Riverside Camping · Service",
+    tags: ["camp", "act"],
+    color: "#2d6a4f",
+    emoji: "🏔️",
+    image: "https://images.unsplash.com/photo-1544535830-9df3f56fff6a?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Scandinavian Therme", "Brandywine Falls", "Lost Lake Swimming", "Bike Rental"],
+  },
+  {
+    id: 10,
+    date: "10. Juli",
+    name: "Fähre: Horseshoe Bay → Nanaimo",
+    type: "ferry",
+    lat: 49.3742, lng: -123.2729,
+    note: "Abfahrt 13:25 Uhr · ca. 2 Stunden",
+    tags: ["ferry"],
+    color: "#00838f",
+    emoji: "⛴️",
+    image: "https://images.unsplash.com/photo-1566438480900-0609be27a4be?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Fährüberfahrt Horseshoe Bay → Nanaimo", "Weiterfahrt nach Campbell River (220 km)"],
+  },
+  {
+    id: 11,
+    date: "10.–13. Juli",
+    name: "Campbell River / Quadra Island",
+    type: "camp",
+    lat: 50.0163, lng: -125.2445,
+    note: "We-Wai-Kai Campsite · Service",
+    tags: ["camp", "act"],
+    color: "#1a6fa3",
+    emoji: "🐋",
+    image: "https://images.unsplash.com/photo-1568430462989-44163eb1752f?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Chillen & Baden", "Whale Watching (Zodiac 4h)", "Kayak fahren"],
+  },
+  {
+    id: 12,
+    date: "13.–16. Juli",
+    name: "Tofino",
+    type: "camp",
+    lat: 49.1533, lng: -125.9065,
+    note: "Crystal Grove · Service",
+    tags: ["camp", "act"],
+    color: "#2d6a4f",
+    emoji: "🏄",
+    image: "https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Hot Springs Cove Tour", "Bear Watching Tour", "West Coast Trail", "Wellenreiten"],
+  },
+  {
+    id: 13,
+    date: "16.–17. Juli",
+    name: "Victoria",
+    type: "camp",
+    lat: 48.4284, lng: -123.3656,
+    note: "Salish Seaside RV · Service · Fähre 16:00 Uhr",
+    tags: ["camp", "ferry"],
+    color: "#6a1b9a",
+    emoji: "🌸",
+    image: "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Durch die Stadt wandern", "Fähre Swartz Bay 16:00 → Tsawwassen 17:35"],
+  },
+  {
+    id: 14,
+    date: "17.–18. Juli",
+    name: "North Vancouver",
+    type: "camp",
+    lat: 49.3198, lng: -123.0723,
+    note: "Letzter Stopp vor Fahrzeugabgabe",
+    tags: ["camp"],
+    color: "#2d6a4f",
+    emoji: "🌲",
+    image: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Vancouver Umgebung erkunden"],
+  },
+  {
+    id: 15,
+    date: "18.–20. Juli",
+    name: "Vancouver Downtown",
+    type: "hotel",
+    lat: 49.2827, lng: -123.1207,
+    note: "Delta Hotel Vancouver Downtown",
+    tags: ["camp"],
+    color: "#c41e3a",
+    emoji: "🏙️",
+    image: "https://images.unsplash.com/photo-1573455494060-c5595004fb6c?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["Fahrzeugabgabe am Morgen", "Delta Hotel Downtown", "Vancouver genießen"],
+  },
+  {
+    id: 16,
+    date: "20.–21. Juli",
+    name: "Rückflug nach Hamburg",
+    type: "fly",
+    lat: 49.1967, lng: -123.1815,
+    note: "AC9100 YVR→FRA 16:15 · AC9069 FRA→HAM 13:00",
+    tags: ["fly"],
+    color: "#5c6bc0",
+    emoji: "✈️",
+    image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&h=300&q=80",
+    activities: ["AC9100 Vancouver → Frankfurt 16:15", "AC9069 Frankfurt → Hamburg 13:00–14:05"],
+  },
+];
+
+// ── HELPER: build image element with emoji fallback ──
+function buildImgTag(src, alt, fallbackEmoji, cls) {
+  return `<img src="${src}" alt="${alt}" class="${cls}"
+    onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+  <div class="tl-img-placeholder" style="display:none">${fallbackEmoji}</div>`;
+}
+
+function buildPopupImg(src, alt, fallbackEmoji) {
+  return `<img src="${src}" alt="${alt}" style="width:100%;height:100%;object-fit:cover;display:block"
+    onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+  <div class="popup-img-placeholder" style="display:none">${fallbackEmoji}</div>`;
+}
+
+// ── MAP ──
+const map = L.map('map', {
+  center: [50.5, -121],
+  zoom: 6,
+  zoomControl: true,
+  attributionControl: false,
+});
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 19,
+}).addTo(map);
+
+const routeCoords = stops.map(s => [s.lat, s.lng]);
+
+const polyline = L.polyline([], {
+  color: '#1a6fa3',
+  weight: 3,
+  opacity: 0.8,
+  dashArray: '8 6',
+}).addTo(map);
+
+let idx = 0;
+function animateLine() {
+  if (idx < routeCoords.length) {
+    polyline.addLatLng(routeCoords[idx++]);
+    setTimeout(animateLine, 120);
+  }
+}
+setTimeout(animateLine, 600);
+
+function makeIcon(color, num) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:32px; height:32px; border-radius:50% 50% 50% 0;
+      background:${color}; border:2px solid white;
+      display:flex; align-items:center; justify-content:center;
+      color:white; font-weight:700; font-size:12px;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 8px rgba(0,0,0,0.4);
+    "><span style="transform:rotate(45deg)">${num}</span></div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -34],
+  });
+}
+
+stops.forEach((s, i) => {
+  const marker = L.marker([s.lat, s.lng], { icon: makeIcon(s.color, i+1) })
+    .addTo(map);
+
+  const actHTML = s.activities.map(a =>
+    `<div style="margin:2px 0;font-size:0.78rem;color:#444">• ${a}</div>`
+  ).join('');
+
+  marker.bindPopup(`
+    <div class="popup-img-wrap">
+      ${buildPopupImg(s.image, s.name, s.emoji)}
+    </div>
+    <div class="popup-inner">
+      <div class="popup-date">${s.date}</div>
+      <div class="popup-name">${s.name}</div>
+      <div class="popup-note" style="margin-bottom:0.5rem">${s.note}</div>
+      ${actHTML}
+    </div>
+  `, { className: 'custom-popup' });
+});
+
+map.fitBounds(L.latLngBounds(routeCoords), { padding: [40, 40] });
+
+// ── TIMELINE ──
+const tagLabels = {
+  fly:     { label: '✈ Flug',         cls: 'tag-fly'     },
+  ferry:   { label: '⛴ Fähre',        cls: 'tag-ferry'   },
+  camp:    { label: '🏕 Camping',      cls: 'tag-camp'    },
+  drive:   { label: '🚐 Fahrt',        cls: 'tag-drive'   },
+  wm:      { label: '⚽ WM',           cls: 'tag-wm'      },
+  act:     { label: '🎯 Aktivitäten',  cls: 'tag-act'     },
+  service: { label: '🔌 Service',      cls: 'tag-service' },
+};
+
+const tl = document.getElementById('timeline');
+
+stops.forEach((s) => {
+  const item = document.createElement('div');
+  item.className = 'tl-item';
+
+  const tagsHTML = s.tags.map(t => {
+    const info = tagLabels[t] || {};
+    return `<span class="tag ${info.cls}">${info.label}</span>`;
+  }).join('');
+
+  const actsHTML = s.activities.slice(0, 3).map(a =>
+    `<div style="margin-top:0.3rem;font-size:0.82rem;color:#555">• ${a}</div>`
+  ).join('');
+
+  item.innerHTML = `
+    <div class="tl-dot" style="background:${s.color}"></div>
+    <div class="tl-card" onclick="document.getElementById('map-section').scrollIntoView({behavior:'smooth'})">
+      <div class="tl-img">
+        ${buildImgTag(s.image, s.name, s.emoji, '')}
+        <div class="tl-img-overlay"></div>
+        <div class="tl-img-emoji">${s.emoji}</div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-date">${s.date}</div>
+        <div class="tl-title">${s.name}</div>
+        <div class="tl-subtitle">${s.note}</div>
+        ${actsHTML}
+        <div class="tl-tags">${tagsHTML}</div>
+      </div>
+    </div>
+  `;
+
+  tl.appendChild(item);
+});
+
+// Intersection Observer for timeline animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.tl-item').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
